@@ -46,7 +46,7 @@ def player(moco):
         ((0x4000, 0, 0), "supports_hdmi"),
         (
             (0x01010000, 0x04000000, 0x40B00220),
-            "supports_fixed_output supports_speaker_output has_microphone "
+            "supports_speaker_output has_microphone "
             "supports_flex_surrounds supports_dolby_atmos supports_dual_mono "
             "supports_height_channel_tuning supports_speaker_detection "
             "supports_eq_balance",
@@ -71,6 +71,24 @@ def test_capabilities(player, requests_mock, words, expected):
     assert flags == set(expected.split())
     assert player.capabilities is caps
     assert requests_mock.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "words,expected",
+    [
+        ([0x10000, 0, 0], True),
+        ([0, 0, 0x20000000], True),
+        ([0, 0, 0], False),
+        ([0x10000], True),
+    ],
+)
+def test_fixed_volume_flags(player, requests_mock, words, expected):
+    """Both firmware flags are sufficient without another SOAP call."""
+    requests_mock.get(
+        player.base_url + "/xml/device_description.xml", text=description(words)
+    )
+    assert player.capabilities.supports_fixed_volume is expected
+    player.renderingControl.GetSupportsOutputFixed.assert_not_called()
 
 
 def test_refresh(player, requests_mock):

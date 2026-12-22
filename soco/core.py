@@ -1574,7 +1574,7 @@ class SoCo(_SocoSingletonBase):
 
         True if on, False if off, None if not supported.
         """
-        if not self.capabilities.is_ultra_soundbar:
+        if not self.capabilities.supports_speech_enhancement_levels:
             return None
 
         response = self.renderingControl.GetEQ(
@@ -1584,17 +1584,16 @@ class SoCo(_SocoSingletonBase):
 
     @speech_enhance_enabled.setter
     def speech_enhance_enabled(self, speech_mode):
-        """Switch on/off the Ultra soundbar speech enhancement.
+        """Switch on/off speech enhancement.
 
         :param speech_mode: Enable or disable speech enhancement
         :type speech_mode: bool
         :raises NotSupportedException: If the device does not support
         speech enhancement.
         """
-        if not self.capabilities.is_ultra_soundbar:
+        if not self.capabilities.supports_speech_enhancement_levels:
             raise NotSupportedException(
-                "The device is not an Ultra soundbar and doesn't support "
-                "speech_enhance_enabled."
+                "The device does not support speech_enhance_enabled."
             )
         self.renderingControl.SetEQ(
             [
@@ -1606,7 +1605,7 @@ class SoCo(_SocoSingletonBase):
 
     @property
     def speech_enhance_level(self):
-        """int: The Ultra soundbar speech enhancement level.
+        """int: The current speech enhancement level.
 
         Ranges from 0 (off) to 4 (max). None if not supported.
 
@@ -1615,7 +1614,7 @@ class SoCo(_SocoSingletonBase):
         Note that setting `dialog_mode` or `dialog_level` to True sets
         this level to 1.
         """
-        if not self.capabilities.is_ultra_soundbar:
+        if not self.capabilities.supports_speech_enhancement_levels:
             return None
 
         response = self.renderingControl.GetEQ(
@@ -1625,7 +1624,7 @@ class SoCo(_SocoSingletonBase):
 
     @speech_enhance_level.setter
     def speech_enhance_level(self, level):
-        """Set the Ultra soundbar speech enhancement level.
+        """Set the speech enhancement level.
 
         :param level: Speech enhancement level, 0 (off) to 4 (max)
         :type level: int
@@ -1633,10 +1632,9 @@ class SoCo(_SocoSingletonBase):
         speech enhancement levels.
         :raises ValueError: If the level is out of range.
         """
-        if not self.capabilities.is_ultra_soundbar:
+        if not self.capabilities.supports_speech_enhancement_levels:
             raise NotSupportedException(
-                "The device is not an Ultra soundbar and doesn't support "
-                "speech_enhance_level."
+                "The device does not support speech_enhance_level."
             )
         if not 0 <= level <= 4:
             raise ValueError("Value must be [0, 4]")

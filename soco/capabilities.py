@@ -28,13 +28,13 @@ def only_on_soundbars(function):
 
 
 def _word(device, name):
-    """Read an unsigned feature word, treating missing flags as unsupported."""
+    """Return a valid unsigned word or None for missing or invalid data."""
     value = device.findtext("{urn:schemas-upnp-org:device-1-0}" + name)
     try:
-        result = int(value or "0", 0)
-    except ValueError:
-        return 0
-    return result if 0 <= result <= 0xFFFFFFFF else 0
+        result = int(value, 0)
+    except (TypeError, ValueError):
+        return None
+    return result if 0 <= result <= 0xFFFFFFFF else None
 
 
 def _flag(word, mask, description):
@@ -65,9 +65,12 @@ class Capabilities:
 
     def _update(self, device):
         """Replace all words together when the device description is refreshed."""
-        self._words = {
-            key: _word(device, key) for key in ("feature1", "feature2", "feature3")
-        }
+        words = {}
+        for key in ("feature1", "feature2", "feature3"):
+            value = _word(device, key)
+            if value is not None:
+                words[key] = value
+        self._words = words
 
     @property
     def _features(self):
@@ -77,7 +80,6 @@ class Capabilities:
 
     supports_hdmi = _flag("feature1", 0x6000, "HDMI input, including ARC and eARC.")
     supports_earc = _flag("feature1", 1 << 13, "Enhanced Audio Return Channel.")
-    supports_fixed_output = _flag("feature1", 1 << 16, "Fixed volume output.")
     supports_speaker_output = _flag("feature1", 1 << 24, "Amplified speaker output.")
     supports_usb_ethernet = _flag("feature2", 1 << 11, "USB Ethernet adapter support.")
     supports_button_controls = _flag("feature2", 0x15000, "Physical button controls.")
@@ -127,11 +129,26 @@ class Capabilities:
 
     @property
     def supports_fixed_volume(self) -> bool:
-        """Query the current fixed volume support via RenderingControl."""
+        """Whether a receiver can control the volume of a fixed line output."""
+        words = self._features
+        if words.get("feature1", 0) & (1 << 16) or words.get("feature3", 0) & (1 << 29):
+            return True
+        if "feature1" in words and "feature3" in words:
+            return False
+        # Older descriptions may omit a word needed to rule out support.
         response = self._player.renderingControl.GetSupportsOutputFixed(
             [("InstanceID", 0)]
         )
         return response["CurrentSupportsFixed"] == "1"
+
+    @property
+    def supports_speech_enhancement_levels(self) -> bool:
+        """Separate speech enhancement switch and adjustable dialog levels.
+
+        A basic soundbar can expose both EQ names but reject switch writes.
+        SupportsMaxDialogLevel alone does not establish switch support.
+        """
+        return self.is_ultra_soundbar
 
     @property
     def is_arc_ultra_soundbar(self) -> bool:

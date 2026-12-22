@@ -1839,7 +1839,12 @@ class TestRenderingControl:
             [("InstanceID", 0), ("EQType", "AudioDelay"), ("DesiredValue", 1)]
         )
 
-    def test_soco_fixed_volume(self, moco):
+    def test_soco_fixed_volume(self, moco, requests_mock):
+        moco._uid = "P"
+        requests_mock.get(
+            moco.base_url + "/xml/device_description.xml",
+            text=TestSoco.device_description.replace("feature3>", "omitted>"),
+        )
         moco.renderingControl.GetSupportsOutputFixed.return_value = {
             "CurrentSupportsFixed": "1"
         }

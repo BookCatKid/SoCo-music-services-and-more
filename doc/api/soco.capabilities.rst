@@ -46,8 +46,14 @@ Previous property                 Replacement
 ``player.supports_fixed_volume``  ``caps.supports_fixed_volume``
 ================================  =========================================
 
-``caps.supports_fixed_volume`` asks the player via RenderingControl.
-``caps.supports_fixed_output`` reads the cached hardware flag.
+``caps.supports_fixed_volume`` reports whether a player can send a fixed
+line-level signal to a receiver. It uses the cached device description
+and asks RenderingControl if the description is incomplete.
+``player.fixed_volume`` reads or changes the current setting.
+
+Use ``caps.supports_speech_enhancement_levels`` to check for an independent
+speech switch and adjustable dialog levels. The model properties remain
+available for identifying specific soundbars.
 
 API reference
 -------------
