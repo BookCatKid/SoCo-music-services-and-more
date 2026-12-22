@@ -454,7 +454,6 @@ class TestSoco:
         ),
     )
     def test_soco_is_soundbar(self, moco, model_name):
-        moco._is_soundbar = None
         moco.speaker_info["model_name"] = model_name[0]
         assert moco.is_soundbar == model_name[1]
 
@@ -568,7 +567,6 @@ class TestSoco:
         response.content = self.device_description
 
         # Data is available only when an arc ultra soundbar. Test not a soundbar first
-        moco_zgs._is_soundbar = False
         assert moco_zgs.speech_enhance_enabled is None
         assert moco_zgs.renderingControl.GetEQ.call_count == 0
         with pytest.raises(NotSupportedException):
@@ -1819,7 +1817,7 @@ class TestRenderingControl:
                 moco.trueplay = True
 
     def test_soco_soundbar_audio_input_format(self, moco):
-        moco._is_soundbar = True
+        moco.speaker_info["model_name"] = "Sonos Beam"
         moco.deviceProperties.GetZoneInfo.return_value = {"HTAudioIn": "0"}
         assert moco.soundbar_audio_input_format_code == 0
         assert moco.soundbar_audio_input_format == "No input connected"
@@ -1833,19 +1831,19 @@ class TestRenderingControl:
         moco.deviceProperties.GetZoneInfo.return_value = {"HTAudioIn": "12345"}
         assert "Unknown audio input format: 12345" in moco.soundbar_audio_input_format
 
-        moco._is_soundbar = False
+        moco.speaker_info["model_name"] = "Play:1"
         assert moco.soundbar_audio_input_format_code is None
         assert moco.soundbar_audio_input_format is None
 
     def test_soco_audio_delay(self, moco):
-        moco._is_soundbar = False
+        moco.speaker_info["model_name"] = "Play:1"
         assert moco.audio_delay is None
         assert not moco.renderingControl.GetEQ.called
 
         with pytest.raises(NotSupportedException):
             moco.audio_delay = 1
 
-        moco._is_soundbar = True
+        moco.speaker_info["model_name"] = "Sonos Beam"
 
         with pytest.raises(ValueError):
             moco.audio_delay = 6
@@ -2062,7 +2060,7 @@ class TestDeviceProperties:
         service description. ChannelMapSet belongs to AddBondedZones.
         """
         moco._uid = "RINCON_000XXX1400"
-        moco._is_soundbar = True
+        moco.speaker_info["model_name"] = "Sonos Beam"
         left_rear = mock.Mock()
         left_rear.uid = "RINCON_LEFT1400"
         right_rear = mock.Mock()
@@ -2077,13 +2075,13 @@ class TestDeviceProperties:
 
     def test_add_satellite_speakers_not_soundbar(self, moco):
         """Test add_satellite_speakers raises NotSupportedException on non-soundbars."""
-        moco._is_soundbar = False
+        moco.speaker_info["model_name"] = "Play:1"
         with pytest.raises(NotSupportedException):
             moco.add_satellite_speakers(mock.Mock(), mock.Mock())
 
     def test_separate_satellite_speakers(self, moco):
         """Test separate_satellite_speakers calls RemoveHTSatellite for each satellite."""
-        moco._is_soundbar = True
+        moco.speaker_info["model_name"] = "Sonos Beam"
         moco._uid = "RINCON_000XXX1400"
 
         sat1 = mock.Mock()
@@ -2111,7 +2109,7 @@ class TestDeviceProperties:
 
     def test_separate_satellite_speakers_not_soundbar(self, moco):
         """Test separate_satellite_speakers raises NotSupportedException on non-soundbars."""
-        moco._is_soundbar = False
+        moco.speaker_info["model_name"] = "Play:1"
         with pytest.raises(NotSupportedException):
             moco.separate_satellite_speakers()
 
