@@ -18,6 +18,14 @@ until you call ``player.get_speaker_info(refresh=True)``.
 The flags describe individual players. Room configuration and the other
 player can restrict which combinations work. In particular,
 
+* ``supports_sub_output`` describes a wired output. ``is_subwoofer`` identifies
+  Sub hardware, independently of its current bond.
+  Use ``caps.supports_sub_controls`` to check whether the room offers Sub
+  controls, even if its wired output is empty. The legacy
+  ``player.is_subwoofer`` also recognizes a Sub channel assignment.
+  ``supports_sub_crossover`` is a separate hardware flag for crossover
+  adjustment, not proof that a Sub is currently bonded.
+* ``supports_satellite`` includes Subs. Use ``can_be_surround`` for rear speakers.
 * ``supports_ble`` describes Bluetooth Low Energy. Audio streaming support
   cannot be inferred from this flag.
 * ``supports_self_trueplay`` describes self-tuning. Use ``player.trueplay``
@@ -41,14 +49,14 @@ corresponding property on ``player.capabilities``.
 Player property                   Capability
 ================================  =========================================
 ``player.is_soundbar``            ``caps.is_home_theater_source``
+``player.has_subwoofer``          ``caps.supports_sub_controls``
 ``player.is_arc_ultra_soundbar``  ``caps.is_arc_ultra_soundbar``
 ``player.is_ultra_soundbar``      ``caps.is_ultra_soundbar``
 ``player.supports_fixed_volume``  ``caps.supports_fixed_volume``
 ================================  =========================================
 
 ``caps.supports_fixed_volume`` reports whether a player can send a fixed
-line-level signal to a receiver. It uses the cached device description
-and asks RenderingControl if the description is incomplete.
+line-level signal to a receiver. It queries RenderingControl directly.
 ``player.fixed_volume`` reads or changes the current setting.
 
 Use ``caps.supports_speech_enhancement_levels`` to check for an independent

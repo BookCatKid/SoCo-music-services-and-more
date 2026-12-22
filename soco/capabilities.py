@@ -5,10 +5,12 @@ from functools import wraps
 from typing import Optional
 
 from .exceptions import NotSupportedException
+from .zonegroupstate import subwoofer_uids
 
 ARC_ULTRA_PRODUCT_NAME = "arc ultra"
 BEAM_ULTRA_PRODUCT_NAME = "beam ultra"
 ULTRA_SOUNDBARS = (ARC_ULTRA_PRODUCT_NAME, BEAM_ULTRA_PRODUCT_NAME)
+_PLAY_3_ZONE_TYPE = 7
 
 
 def only_on_soundbars(function):
@@ -66,7 +68,7 @@ class Capabilities:
     def _update(self, device):
         """Replace all words together when the device description is refreshed."""
         words = {}
-        for key in ("feature1", "feature2", "feature3"):
+        for key in ("feature1", "feature2", "feature3", "zoneType"):
             value = _word(device, key)
             if value is not None:
                 words[key] = value
@@ -81,8 +83,10 @@ class Capabilities:
     supports_hdmi = _flag("feature1", 0x6000, "HDMI input, including ARC and eARC.")
     supports_earc = _flag("feature1", 1 << 13, "Enhanced Audio Return Channel.")
     supports_speaker_output = _flag("feature1", 1 << 24, "Amplified speaker output.")
+    supports_sub_output = _flag("feature1", 1 << 26, "Wired subwoofer output.")
     supports_usb_ethernet = _flag("feature2", 1 << 11, "USB Ethernet adapter support.")
     supports_button_controls = _flag("feature2", 0x15000, "Physical button controls.")
+    is_subwoofer = _flag("feature2", 1 << 20, "The player is a Sonos Sub.")
     is_home_theater_source = _flag(
         "feature2",
         1 << 21,
@@ -100,6 +104,12 @@ class Capabilities:
     supports_stereo_pair = _flag(
         "feature3", 1 << 1, "Stereo pairing with a compatible player."
     )
+    supports_satellite = _flag(
+        "feature3", 0x44, "Satellite operation, including a Sub."
+    )
+    supports_sub_crossover = _flag(
+        "feature3", 1 << 4, "Subwoofer crossover adjustment."
+    )
     supports_eq_balance = _flag("feature3", 1 << 5, "Left/right EQ balance.")
     is_portable = _flag("feature3", 1 << 7, "Portable operation.")
     supports_speaker_detection = _flag("feature3", 1 << 9, "Speaker detection.")
@@ -116,6 +126,20 @@ class Capabilities:
         "feature3", 1 << 30, "Flexible surround configurations on a primary player."
     )
 
+    # This bit is proven in Sonos's canBeSurround and supportsSatellite
+    # predicates. The wireless-satellite name is strongly suggested by the
+    # model table but inferred rather than recovered from a named accessor.
+    _supports_wireless_satellite = _flag(
+        "feature3", 1 << 2, "Wireless satellite support (inferred name)."
+    )
+
+    @property
+    def can_be_surround(self) -> bool:
+        """Whether this player can be a rear speaker, including Play:3 (zone 7)."""
+        return self._features.get("zoneType") == _PLAY_3_ZONE_TYPE or (
+            not self.is_subwoofer and self._supports_wireless_satellite
+        )
+
     @property
     def is_physical_soundbar(self) -> bool:
         """A physical soundbar, excluding home theater amplifiers."""
@@ -128,14 +152,20 @@ class Capabilities:
         return self._airplay_enabled
 
     @property
-    def supports_fixed_volume(self) -> bool:
-        """Whether a receiver can control the volume of a fixed line output."""
-        words = self._features
-        if words.get("feature1", 0) & (1 << 16) or words.get("feature3", 0) & (1 << 29):
+    def supports_sub_controls(self) -> bool:
+        """Whether the room supports controls for a bonded or wired Sub.
+
+        Check the room primary. A wired output counts even without an RCA cable.
+        """
+        if self.supports_sub_output:
             return True
-        if "feature1" in words and "feature3" in words:
-            return False
-        # Older descriptions may omit a word needed to rule out support.
+        player = self._player
+        player.zone_group_state.poll(player)
+        return bool(subwoofer_uids(player._channel_map, player._ht_sat_chan_map))
+
+    @property
+    def supports_fixed_volume(self) -> bool:
+        """Whether the device supports fixed volume output."""
         response = self._player.renderingControl.GetSupportsOutputFixed(
             [("InstanceID", 0)]
         )

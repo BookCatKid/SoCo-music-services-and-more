@@ -1839,12 +1839,7 @@ class TestRenderingControl:
             [("InstanceID", 0), ("EQType", "AudioDelay"), ("DesiredValue", 1)]
         )
 
-    def test_soco_fixed_volume(self, moco, requests_mock):
-        moco._uid = "P"
-        requests_mock.get(
-            moco.base_url + "/xml/device_description.xml",
-            text=TestSoco.device_description.replace("feature3>", "omitted>"),
-        )
+    def test_soco_fixed_volume(self, moco):
         moco.renderingControl.GetSupportsOutputFixed.return_value = {
             "CurrentSupportsFixed": "1"
         }
@@ -2034,6 +2029,15 @@ class TestDeviceProperties:
         moco.deviceProperties.RemoveBondedZones.assert_called_once_with(
             [("ChannelMapSet", ""), ("KeepGrouped", "0")]
         )
+
+    @mock.patch("soco.core.requests")
+    def test_unpaired_subwoofer(self, requests, moco_zgs):
+        """The device flag works before the Sub has a channel assignment."""
+        requests.get.return_value.content = TestSoco.device_description.replace(
+            "0x00006172", "0x00106172"
+        )
+        assert moco_zgs.capabilities.is_subwoofer
+        assert not moco_zgs.capabilities.supports_sub_controls
 
     def test_add_satellite_speakers(self, moco):
         """Test add_satellite_speakers sends the correct HTSatChanMapSet.
