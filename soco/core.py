@@ -595,25 +595,16 @@ class SoCo(_SocoSingletonBase):
         return self._channel
 
     @property
-    @deprecated(
-        "0.34", "capabilities.is_home_theater_source", alternative_not_referable=True
-    )
     def is_soundbar(self):
         """bool: Is this a home theater source, including Amp?"""
         return self.capabilities.is_home_theater_source
 
     @property
-    @deprecated(
-        "0.34", "capabilities.is_arc_ultra_soundbar", alternative_not_referable=True
-    )
     def is_arc_ultra_soundbar(self):
         """bool: Is this player an Arc Ultra?"""
         return self.capabilities.is_arc_ultra_soundbar
 
     @property
-    @deprecated(
-        "0.34", "capabilities.is_ultra_soundbar", alternative_not_referable=True
-    )
     def is_ultra_soundbar(self):
         """bool: Is this player an Ultra soundbar?"""
         return self.capabilities.is_ultra_soundbar
@@ -1734,9 +1725,6 @@ class SoCo(_SocoSingletonBase):
         return AUDIO_INPUT_FORMATS[format_code]
 
     @property
-    @deprecated(
-        "0.34", "capabilities.supports_fixed_volume", alternative_not_referable=True
-    )
     def supports_fixed_volume(self):
         """bool: Does this player support fixed volume?"""
         return self.capabilities.supports_fixed_volume
@@ -3456,6 +3444,17 @@ SOURCES = {
 }
 
 # Preserve imports from soco.core for existing callers.
+SOUNDBARS = (
+    "arc",
+    "arc sl",
+    "arc ultra",
+    "beam",
+    "beam ultra",
+    "playbase",
+    "playbar",
+    "ray",
+    "sonos amp",
+)
 ARC_ULTRA_PRODUCT_NAME = player_capabilities.ARC_ULTRA_PRODUCT_NAME
 BEAM_ULTRA_PRODUCT_NAME = player_capabilities.BEAM_ULTRA_PRODUCT_NAME
 ULTRA_SOUNDBARS = player_capabilities.ULTRA_SOUNDBARS

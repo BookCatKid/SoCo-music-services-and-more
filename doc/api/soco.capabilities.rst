@@ -23,7 +23,7 @@ player can restrict which combinations work. In particular,
 * ``supports_self_trueplay`` describes self-tuning. Use ``player.trueplay``
   to check the tuning state.
 * ``caps.is_home_theater_source`` includes Amp, as does the existing
-  ``player.is_soundbar`` property. Use ``caps.is_soundbar`` for soundbars only.
+  ``player.is_soundbar`` property. Use ``caps.is_physical_soundbar`` for soundbars only.
 * ``caps.is_airplay_capable`` reads the current AirPlay topology flag and
   returns ``None`` if the player omits it. It can trigger a topology request
   independently of the device description.
@@ -31,14 +31,14 @@ player can restrict which combinations work. In particular,
 Missing hardware flags default to false. A reference to ``caps`` stays
 current across description refreshes and topology updates.
 
-Migrating existing code
------------------------
+Existing player properties
+--------------------------
 
-The following player properties are deprecated since 0.34. Each still
-forwards to the corresponding property on ``player.capabilities``.
+The existing player properties remain supported and forward to the
+corresponding property on ``player.capabilities``.
 
 ================================  =========================================
-Previous property                 Replacement
+Player property                   Capability
 ================================  =========================================
 ``player.is_soundbar``            ``caps.is_home_theater_source``
 ``player.is_arc_ultra_soundbar``  ``caps.is_arc_ultra_soundbar``

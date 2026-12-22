@@ -117,7 +117,7 @@ class Capabilities:
     )
 
     @property
-    def is_soundbar(self) -> bool:
+    def is_physical_soundbar(self) -> bool:
         """A physical soundbar, excluding home theater amplifiers."""
         return self.is_home_theater_source and not self.supports_speaker_output
 

@@ -1,10 +1,12 @@
 """Exercise the public API using device descriptions and topology changes."""
 
 from unittest.mock import Mock
+import warnings
 
 import pytest
 
 from soco.capabilities import Capabilities
+from soco.core import SOUNDBARS
 
 
 def description(words, name="Unknown"):
@@ -32,7 +34,7 @@ def player(moco):
     [
         (
             ("0x00008000", "0x30206772", "0x00037008"),
-            "is_home_theater_source is_soundbar supports_button_controls "
+            "is_home_theater_source is_physical_soundbar supports_button_controls "
             "has_status_led has_mute_led",
         ),
         (
@@ -102,7 +104,7 @@ def test_refresh(player, requests_mock):
     )
     caps = player.capabilities
     assert player.capabilities.is_home_theater_source
-    assert not caps.is_soundbar
+    assert not caps.is_physical_soundbar
     assert caps.supports_speaker_output
     player.get_speaker_info(refresh=True)
     assert not player.capabilities.is_home_theater_source
@@ -147,8 +149,42 @@ def test_airplay_topology(player, requests_mock):
     ],
 )
 def test_legacy_aliases(player, old, new):
-    """The old API forwards the result and names its replacement."""
+    """The old API forwards the result without warning."""
     for value in (True, False):
         player._capabilities = Mock(spec=Capabilities, **{new: value})
-        with pytest.warns(UserWarning, match=f"Use capabilities[.]{new} instead"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
             assert getattr(player, old) is value
+
+
+@pytest.mark.parametrize(
+    "words, home_theater, physical",
+    [
+        ([0x01004001, 0x11218772, 0], True, False),  # Amp
+        ([0x00008000, 0x30206772, 0x00037008], True, True),  # Playbar
+        ([0, 0x07C38B12, 0x07414C8A], False, False),  # Move
+    ],
+)
+def test_soundbar_semantics(player, requests_mock, words, home_theater, physical):
+    """The old role includes Amp; the physical soundbar predicate does not."""
+    requests_mock.get(
+        player.base_url + "/xml/device_description.xml", text=description(words)
+    )
+    assert player.is_soundbar is home_theater
+    assert player.capabilities.is_home_theater_source is home_theater
+    assert player.capabilities.is_physical_soundbar is physical
+
+
+def test_legacy_soundbar_names():
+    """Preserve the existing import and its exact values."""
+    assert SOUNDBARS == (
+        "arc",
+        "arc sl",
+        "arc ultra",
+        "beam",
+        "beam ultra",
+        "playbase",
+        "playbar",
+        "ray",
+        "sonos amp",
+    )
