@@ -37,9 +37,13 @@ def test_web_file_title(moco, title, expected, duration):
         "RelTime": "0:00:06",
         "TrackURI": "http://music.local/01%20Gigue.ogg?play=1",
         "TrackMetaData": (
-            '<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/">'
-            f"<item><dc:title>{title}</dc:title>"
-            "<dc:creator>Froberger</dc:creator></item></DIDL-Lite>"
+            '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" '
+            'xmlns:dc="http://purl.org/dc/elements/1.1/" '
+            'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">'
+            '<item id="1" parentID="0" restricted="true">'
+            f"<dc:title>{title}</dc:title><dc:creator>Froberger</dc:creator>"
+            "<upnp:class>object.item.audioItem.musicTrack</upnp:class>"
+            "</item></DIDL-Lite>"
         ),
     }
     track = moco.get_current_track_info()

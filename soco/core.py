@@ -2211,12 +2211,7 @@ class SoCo(_SocoSingletonBase):
         def _parse_radio_metadata(metadata):
             """Try to parse trackinfo from radio metadata."""
             radio_track = {}
-            trackinfo = (
-                metadata.findtext(
-                    ".//{urn:schemas-rinconnetworks-com:metadata-1-0/}streamContent"
-                )
-                or ""
-            )
+            trackinfo = getattr(metadata, "stream_content", "")
             index = trackinfo.find(" - ")
 
             if "TYPE=SNG|" in trackinfo:
@@ -2237,7 +2232,7 @@ class SoCo(_SocoSingletonBase):
                 radio_track["title"] = trackinfo[index + 3 :].strip()
             else:
                 # Might find some kind of title anyway in metadata
-                title = metadata.findtext(".//{http://purl.org/dc/elements/1.1/}title")
+                title = metadata.title
                 # Avoid using URIs as the title
                 if _title_in_uri(title):
                     radio_track["title"] = trackinfo
@@ -2251,7 +2246,10 @@ class SoCo(_SocoSingletonBase):
         if metadata in ("", "NOT_IMPLEMENTED", None):
             return track
 
-        metadata = XML.fromstring(really_utf8(metadata))
+        items = from_didl_string(metadata)
+        if not items:
+            return track
+        metadata = items[0]
 
         # Duration seems to be '0:00:00' when listening to radio
         if track["duration"] == "0:00:00":
@@ -2261,24 +2259,18 @@ class SoCo(_SocoSingletonBase):
         # This is necessary on Sonos Radio as it encodes metadata as a "regular" track.
         if not track["artist"]:
             # Track metadata is returned in DIDL-Lite format
-            md_title = metadata.findtext(".//{http://purl.org/dc/elements/1.1/}title")
+            md_title = metadata.title
             if _title_in_uri(md_title):
                 md_title = None
-            md_artist = metadata.findtext(
-                ".//{http://purl.org/dc/elements/1.1/}creator"
-            )
-            md_album = metadata.findtext(
-                ".//{urn:schemas-upnp-org:metadata-1-0/upnp/}album"
-            )
+            md_artist = getattr(metadata, "creator", None)
+            md_album = getattr(metadata, "album", None)
 
             # Preserve existing values if already processed
             track["title"] = track["title"] or md_title or ""
             track["artist"] = track["artist"] or md_artist or ""
             track["album"] = track["album"] or md_album or ""
 
-            album_art_url = metadata.findtext(
-                ".//{urn:schemas-upnp-org:metadata-1-0/upnp/}albumArtURI"
-            )
+            album_art_url = getattr(metadata, "album_art_uri", None)
             if album_art_url is not None:
                 track["album_art"] = self.music_library.build_album_art_full_uri(
                     album_art_url
