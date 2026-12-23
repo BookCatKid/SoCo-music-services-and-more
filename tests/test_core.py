@@ -988,7 +988,8 @@ class TestAVTransport:
         assert len(queue) == 1
         moco.contentDirectory.reset_mock()
 
-    def test_soco_queue_size(self, moco):
+    @pytest.mark.parametrize("child_count", [384, 0, None])
+    def test_soco_queue_size(self, moco, child_count):
         moco.contentDirectory.Browse.return_value = {
             "NumberReturned": "1",
             "Result": (
@@ -1006,6 +1007,9 @@ class TestAVTransport:
             "TotalMatches": "1",
             "UpdateID": "1",
         }
+        response = moco.contentDirectory.Browse.return_value
+        attribute = "" if child_count is None else f' childCount="{child_count}"'
+        response["Result"] = response["Result"].replace(' childCount="384"', attribute)
         queue_size = moco.queue_size
         moco.contentDirectory.Browse.assert_called_once_with(
             [
@@ -1017,7 +1021,7 @@ class TestAVTransport:
                 ("SortCriteria", ""),
             ]
         )
-        assert queue_size == 384
+        assert queue_size == child_count
         moco.contentDirectory.reset_mock()
 
     def test_soco_reorder_queue(self, moco_queue_3):

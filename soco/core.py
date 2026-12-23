@@ -22,6 +22,7 @@ from requests.exceptions import ConnectTimeout, ReadTimeout
 
 from . import config
 from .data_structures import (
+    DidlContainer,
     DidlMusicTrack,
     DidlObject,
     DidlPlaylistContainer,
@@ -2474,16 +2475,10 @@ class SoCo(_SocoSingletonBase):
                 ("SortCriteria", ""),
             ]
         )
-        dom = XML.fromstring(really_utf8(response["Result"]))
-
-        queue_size = None
-        container = dom.find("{urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/}container")
-        if container is not None:
-            child_count = container.get("childCount")
-            if child_count is not None:
-                queue_size = int(child_count)
-
-        return queue_size
+        for item in from_didl_string(response["Result"]):
+            if isinstance(item, DidlContainer):
+                return getattr(item, "child_count", None)
+        return None
 
     def get_sonos_playlists(self, *args, **kwargs):
         """Convenience method for calling
