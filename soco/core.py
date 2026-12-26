@@ -2129,10 +2129,11 @@ class SoCo(_SocoSingletonBase):
         channels = parse_channel_map(
             self._ht_sat_chan_map if theater else self._channel_map
         )
+        primary_channels = ("LF,RF", "LF,LF", "CC") if theater else ("LF,RF", "LF,LF")
         if (
             self._is_satellite
             or self.is_subwoofer
-            or (channels and channels.get(self.uid) not in ("LF,RF", "LF,LF"))
+            or (channels and channels.get(self.uid) not in primary_channels)
         ):
             raise NotSupportedException(
                 "Call this on the room's primary player (left in a stereo pair)"
@@ -2246,8 +2247,13 @@ class SoCo(_SocoSingletonBase):
             NotSupportedException: If this device is not a soundbar.
         """
         self.zone_group_state.poll(self)
-        channels = {self.uid: "LF,RF", right_rear.uid: "RR", left_rear.uid: "LR"}
-        for uid, channel in parse_channel_map(self._ht_sat_chan_map).items():
+        existing = parse_channel_map(self._ht_sat_chan_map)
+        channels = {
+            self.uid: existing.get(self.uid, "LF,RF"),
+            right_rear.uid: "RR",
+            left_rear.uid: "LR",
+        }
+        for uid, channel in existing.items():
             if channel in SUB_CHANNELS:
                 channels[uid] = channel
         self._set_satellite_mapping(_format_channel_map(channels))

@@ -2453,6 +2453,7 @@ class TestDeviceProperties:
         (False, "P:LF,LF;R:RF,RF", "P:LF,LF;R:RF,RF;S:SW,SW"),
         (True, None, "P:LF,RF;S:SW"),
         (True, "P:LF,RF;B:RR;A:LR", "P:LF,RF;B:RR;A:LR;S:SW"),
+        (True, "P:CC;B:RR;A:LR", "P:CC;B:RR;A:LR;S:SW"),
     ]
 
     @pytest.mark.parametrize("theater, without_sub, with_sub", SUB_ROOMS)
@@ -2549,6 +2550,7 @@ class TestDeviceProperties:
         [
             (None, "P:LF,RF;B:RR;A:LR"),
             ("P:LF,RF;S:SW", "P:LF,RF;B:RR;A:LR;S:SW"),
+            ("P:CC;S:SW", "P:CC;B:RR;A:LR;S:SW"),
         ],
     )
     def test_add_satellite_speakers(self, moco, original, expected):
